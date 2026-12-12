@@ -1,0 +1,11 @@
+{
+  "name": "yt-dashboard",
+  "version": "1.0.0",
+  "description": "유튜브 채널 통합 대시보드 (브랜드 계정 포함)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "DEMO=1 node server.js"
+  },
+  "engines": { "node": ">=18" }
+}

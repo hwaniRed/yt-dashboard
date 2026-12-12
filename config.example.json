@@ -1,0 +1,6 @@
+{
+  "clientId": "여기에-클라이언트-ID.apps.googleusercontent.com",
+  "clientSecret": "여기에-클라이언트-보안-비밀번호",
+  "port": 3000,
+  "timezone": "Asia/Seoul"
+}

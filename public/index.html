@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fffae7">
+<title>채널 통합 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root {
+    --bg: #fffae7;
+    --bg-2: #f6eed2;
+    --ink: #2f2d2d;
+    --ink-2: rgba(47,45,45,.72);
+    --ink-3: rgba(47,45,45,.5);
+    --line: rgba(47,45,45,.16);
+    --grid: rgba(47,45,45,.08);
+    --red: #d02e2e;
+    --red-dark: #b32323;
+    --foot: #21110e;
+    --s1: #d02e2e; --s2: #2563a8; --s3: #2e8b57; --s4: #c98a10; --s5: #7b4fa0; --s6: #1f9aa8;
+    --other: #9a948a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum"; word-break: keep-all;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+  /* 상단 바 */
+  header.top { position: sticky; top: 0; z-index: 10; background: rgba(255,250,231,.93); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 20px; height: 64px; }
+  .logo { font-weight: 900; font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
+  .nav { display: flex; gap: 22px; margin-left: auto; font-size: 14.5px; color: var(--ink-2); }
+  .nav a { text-decoration: none; }
+  .nav a:hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 3px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn:hover { background: var(--bg-2); }
+  .btn.primary { background: var(--red); border-color: var(--red); color: var(--bg); }
+  .btn.primary:hover { background: var(--red-dark); border-color: var(--red-dark); }
+  .btn.small { height: 32px; padding: 0 12px; font-size: 13px; }
+
+  /* 히어로 */
+  .hero { padding: 64px 0 40px; }
+  .eyebrow { color: var(--red); font-weight: 900; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 18px; }
+  h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.12; font-weight: 900; letter-spacing: -.035em; margin: 0; }
+  h1 .hl { color: var(--red); background: linear-gradient(transparent 62%, rgba(208,46,46,.14) 62%); }
+  .lede { color: var(--ink-2); margin: 18px 0 0; font-size: 16.5px; }
+  .lede b { color: var(--ink); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; align-items: center; }
+  .seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 3px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 700; padding: 0 14px; height: 37px; cursor: pointer; color: var(--ink); }
+  .seg button + button { border-left: 1.5px solid var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .meta { color: var(--ink-3); font-size: 13px; margin-left: 4px; }
+
+  /* KPI */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); margin-top: 44px; }
+  .kpi { padding: 22px 20px 22px 0; }
+  .kpi + .kpi { padding-left: 20px; border-left: 1px solid var(--line); }
+  .kpi .v { font-size: clamp(28px, 3.4vw, 40px); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
+  .kpi .l { color: var(--ink-2); font-size: 14px; margin-top: 6px; }
+  .kpi .d { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .up { color: var(--ink); } .down { color: var(--red); }
+
+  section { padding: 56px 0 8px; }
+  .sec-head { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h2 { font-size: 30px; font-weight: 900; letter-spacing: -.03em; margin: 0; line-height: 1.2; }
+  h2 small { display: block; color: var(--red); font-size: 12.5px; letter-spacing: .14em; font-weight: 900; margin-bottom: 6px; }
+  .sec-head .note { color: var(--ink-3); font-size: 13px; margin-left: auto; }
+
+  /* 채널 표 */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: right; font-size: 12.5px; font-weight: 700; color: var(--ink-2); padding: 10px 12px; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  td { text-align: right; padding: 14px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  td.num { font-weight: 800; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--bg-2); }
+  .chan { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 999px; background: var(--bg-2); border: 2px solid var(--c, var(--ink)); flex: none; object-fit: cover; display: grid; place-items: center; font-weight: 900; font-size: 14px; }
+  .chan .name { font-weight: 800; }
+  .chan .handle { color: var(--ink-3); font-size: 12.5px; }
+  .err { color: var(--red); font-size: 13px; font-weight: 600; }
+  .spark { display: block; }
+
+  /* 오늘 업로드 카드 */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; display: flex; flex-direction: column; box-shadow: 0 1px 0 var(--line); transition: transform .15s; }
+  .card:hover { transform: translateY(-2px); }
+  .thumb { aspect-ratio: 16/9; background: var(--bg-2) center/cover no-repeat; position: relative; }
+  .thumb .pill { position: absolute; left: 10px; bottom: 10px; background: rgba(33,17,14,.82); color: var(--bg); font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card .ttl { font-weight: 800; font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .by { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--c); flex: none; }
+  .card .stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); padding-top: 10px; margin-top: auto; }
+  .card .stats div { text-align: center; }
+  .card .stats b { display: block; font-size: 17px; font-weight: 900; }
+  .card .stats span { font-size: 11.5px; color: var(--ink-3); }
+  .empty { border: 1.5px dashed var(--line); border-radius: 14px; padding: 36px; text-align: center; color: var(--ink-2); }
+
+  /* 차트 */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tab { border: 1.5px solid var(--line); background: transparent; border-radius: 999px; height: 34px; padding: 0 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; color: var(--ink); }
+  .tab[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 12px; position: relative; }
+  .panel + .panel { margin-top: 16px; }
+  .panel h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+  .panel .sub { color: var(--ink-3); font-size: 12.5px; margin: 0 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-2); margin: 4px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; background: var(--c); display: inline-block; }
+  .legend i.sq { width: 10px; height: 10px; border-radius: 2px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { font-family: inherit; font-size: 11.5px; fill: var(--ink-3); }
+  .tip { position: absolute; pointer-events: none; background: var(--foot); color: var(--bg); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.5; min-width: 150px; box-shadow: 0 8px 24px rgba(33,17,14,.25); opacity: 0; transition: opacity .1s; z-index: 5; }
+  .tip .t { font-weight: 800; margin-bottom: 3px; }
+  .tip .r { display: flex; align-items: center; gap: 7px; }
+  .tip .r b { margin-left: auto; padding-left: 14px; }
+  .table-toggle { margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
+  .table-toggle summary { cursor: pointer; }
+  .table-toggle table { font-size: 12.5px; margin-top: 8px; }
+  .table-toggle td, .table-toggle th { padding: 5px 8px; }
+  .two .panel + .panel { margin-top: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .banner { margin: 20px 0 0; padding: 12px 16px; border-radius: 6px; background: var(--bg-2); border-left: 4px solid var(--red); font-size: 14px; }
+  .banner code { background: rgba(47,45,45,.08); padding: 1px 5px; border-radius: 3px; }
+
+  footer { background: var(--foot); color: rgba(255,250,231,.72); margin-top: 80px; padding: 40px 0; font-size: 13.5px; }
+  footer b { color: var(--bg); font-weight: 900; font-size: 17px; }
+  footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  footer button { background: none; border: 1px solid rgba(255,250,231,.3); color: rgba(255,250,231,.72); border-radius: 3px; font: inherit; font-size: 12px; padding: 2px 8px; cursor: pointer; margin-left: 8px; }
+
+  @media (max-width: 860px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpi:nth-child(3) { padding-left: 0; border-left: 0; }
+    .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .two { grid-template-columns: 1fr; }
+    .nav { display: none; }
+    .hide-sm { display: none; }
+    .wrap { padding: 0 18px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/">채널 통합 대시보드.</a>
+    <nav class="nav">
+      <a href="#channels">채널</a>
+      <a href="#today">오늘 업로드</a>
+      <a href="#views">조회수 추이</a>
+      <a href="#subs">구독자 추이</a>
+    </nav>
+    <a class="btn primary" href="/auth/add" id="addBtn">+ 채널 연결</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="eyebrow" id="eyebrow">ALL CHANNELS</p>
+    <h1 id="headline">채널을 불러오는 중…</h1>
+    <p class="lede" id="lede"></p>
+    <div id="banners"></div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="기간">
+        <button data-days="7">7일</button>
+        <button data-days="28" aria-pressed="true">28일</button>
+        <button data-days="90">90일</button>
+        <button data-days="365">1년</button>
+      </div>
+      <button class="btn" id="refreshBtn">새로고침</button>
+      <span class="meta" id="meta"></span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <section id="channels">
+    <div class="sec-head">
+      <h2><small>CHANNELS</small>채널별 현황</h2>
+      <span class="note">행을 누르면 해당 채널 추이로 이동합니다</span>
+    </div>
+    <div style="overflow-x:auto"><table id="chanTable"></table></div>
+  </section>
+
+  <section id="today">
+    <div class="sec-head">
+      <h2><small>TODAY</small>오늘 올라간 콘텐츠</h2>
+      <span class="note" id="todayNote"></span>
+    </div>
+    <div id="todayCards"></div>
+  </section>
+
+  <section id="views">
+    <div class="sec-head">
+      <h2><small>DAILY VIEWS</small>일자별 조회수 추이</h2>
+      <span class="note">YouTube Analytics 기준 · 최근 1~3일은 집계 지연으로 비어 있을 수 있음</span>
+    </div>
+    <div class="tabs" id="viewTabs"></div>
+    <div class="panel">
+      <div id="viewLegend" class="legend"></div>
+      <div class="chart" id="viewChart"></div>
+      <details class="table-toggle"><summary>표로 보기</summary><div id="viewTable"></div></details>
+    </div>
+  </section>
+
+  <section id="subs">
+    <div class="sec-head">
+      <h2><small>SUBSCRIBERS</small>구독자 증감 추이</h2>
+    </div>
+    <div class="tabs" id="subTabs"></div>
+    <div class="two">
+      <div class="panel">
+        <h3>일별 구독 · 구독 취소</h3>
+        <p class="sub">YouTube Analytics의 subscribersGained / subscribersLost</p>
+        <div class="legend"><span><i class="sq" style="--c:var(--ink)"></i>신규 구독</span><span><i class="sq" style="--c:var(--red)"></i>구독 취소</span></div>
+        <div class="chart" id="subBar"></div>
+      </div>
+      <div class="panel">
+        <h3>구독자 수 추이</h3>
+        <p class="sub">현재 구독자 수에서 일별 순증감을 거꾸로 빼서 추정</p>
+        <div class="legend"><span id="subLineKey"><i style="--c:var(--ink)"></i>구독자 수</span></div>
+        <div class="chart" id="subLine"></div>
+      </div>
+    </div>
+    <details class="table-toggle"><summary>표로 보기</summary><div id="subTable"></div></details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>채널 통합 대시보드.</b><div style="margin-top:6px">YouTube Data API v3 · YouTube Analytics API</div></div>
+    <ul id="connected"></ul>
+  </div>
+</footer>
+
+<script>
+const COLORS = ['--s1','--s2','--s3','--s4','--s5','--s6'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const OTHER = getComputedStyle(document.documentElement).getPropertyValue('--other').trim();
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const state = { days: 28, data: null, viewSel: 'all', subSel: 'all' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const nf = new Intl.NumberFormat('ko-KR');
+function short(n) {
+  if (n == null || isNaN(n)) return '–';
+  const a = Math.abs(n);
+  if (a >= 1e8) return (n / 1e8).toFixed(a >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '억';
+  if (a >= 1e4) return (n / 1e4).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + '만';
+  if (a >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + '천';
+  return nf.format(n);
+}
+const full = n => n == null ? '–' : nf.format(n);
+const signed = n => n == null ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '') + nf.format(Math.abs(n));
+const md = d => { const [, m, day] = d.split('-'); return `${+m}/${+day}`; };
+
+function sum(arr, k) { let s = 0, any = false; for (const x of arr) if (x[k] != null) { s += x[k]; any = true; } return any ? s : null; }
+
+async function load(force) {
+  $('#meta').textContent = '불러오는 중…';
+  try {
+    const r = await fetch(`/api/dashboard?days=${state.days}${force ? '&refresh=1' : ''}`);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.status);
+    state.data = data;
+    // 채널 색은 연결 순서로 고정 (순위가 바뀌어도 색이 바뀌지 않음)
+    data.channels.forEach((c, i) => c.color = i < COLORS.length ? COLORS[i] : OTHER);
+    render();
+  } catch (e) {
+    $('#meta').textContent = '불러오기 실패: ' + e.message;
+  }
+}
+
+function render() {
+  const d = state.data;
+  const ok = d.channels.filter(c => !c.error);
+  const totalSubs = ok.reduce((s, c) => s + c.subscribers, 0);
+  const totalViews = ok.reduce((s, c) => s + c.totalViews, 0);
+  const periodViews = ok.reduce((s, c) => s + (sum(c.daily, 'views') || 0), 0);
+  const net = ok.reduce((s, c) => s + ((sum(c.daily, 'subsGained') || 0) - (sum(c.daily, 'subsLost') || 0)), 0);
+  const todayVids = ok.flatMap(c => c.today.map(v => ({ ...v, ch: c })));
+  const todayViews = todayVids.reduce((s, v) => s + v.views, 0);
+
+  $('#eyebrow').textContent = `ALL CHANNELS · ${d.today.replaceAll('-', '.')}`;
+  $('#headline').innerHTML = d.channels.length
+    ? `채널 ${d.channels.length}개, <span class="hl">누적 ${short(totalViews)}회</span><br>조회됐습니다.`
+    : `아직 연결된 채널이<br><span class="hl">없습니다.</span>`;
+  $('#lede').innerHTML = d.channels.length
+    ? `최근 ${d.days}일 동안 <b>${short(periodViews)}회</b> 조회, 구독자는 <b>${signed(net)}명</b> 변했습니다.`
+    : `오른쪽 위 <b>+ 채널 연결</b>을 눌러 구글 계정과 브랜드 계정의 채널을 하나씩 추가하세요.`;
+
+  const banners = [];
+  if (d.demo) banners.push(`데모 모드입니다. 가짜 데이터가 보이고 있어요. <code>config.json</code>을 만들고 서버를 다시 켜면 실제 채널을 연결할 수 있습니다.`);
+  const q = new URLSearchParams(location.search);
+  if (q.get('added')) banners.push(`<b>${esc(q.get('added'))}</b> 채널을 연결했습니다. 다른 채널(브랜드 계정)도 같은 방법으로 추가하세요.`);
+  if (q.get('error')) banners.push(`연결 실패: ${esc(q.get('error'))}`);
+  d.channels.filter(c => c.error).forEach(c => banners.push(`<b>${esc(c.title)}</b>: ${esc(c.error)}${c.reauth ? ' <a href="/auth/add">다시 연결</a>' : ''}`));
+  $('#banners').innerHTML = banners.map(b => `<div class="banner">${b}</div>`).join('');
+  if (d.demo) $('#addBtn').setAttribute('href', '#'), $('#addBtn').onclick = e => { e.preventDefault(); alertBanner(); };
+
+  $('#kpis').innerHTML = [
+    ['총 구독자', short(totalSubs), `기간 순증 ${signed(net)}`, net < 0],
+    ['총 누적 조회수', short(totalViews), full(totalViews) + '회'],
+    [`최근 ${d.days}일 조회수`, short(periodViews), '집계된 날짜 기준'],
+    ['오늘 업로드 조회수', short(todayViews), `오늘 올라간 영상 ${todayVids.length}개`],
+  ].map(([l, v, sub, neg]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="d ${neg ? 'down' : ''}">${sub}</div></div>`).join('');
+
+  $('#meta').textContent = `업데이트 ${new Date(d.generatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`;
+
+  renderTable(d);
+  renderToday(todayVids);
+  renderTabs();
+  renderViews();
+  renderSubs();
+  $('#connected').innerHTML = d.channels.map(c => `<li>${esc(c.title)}${d.demo ? '' : `<button data-del="${esc(c.id)}">연결 해제</button>`}</li>`).join('');
+}
+
+function alertBanner() {
+  $('#banners').insertAdjacentHTML('afterbegin', `<div class="banner">데모 모드에서는 채널을 연결할 수 없어요. README의 1~3단계로 OAuth 클라이언트를 만든 뒤 <code>npm start</code>로 다시 켜 주세요.</div>`);
+}
+
+function avatar(c, size = 36) {
+  return c.thumbnail
+    ? `<img class="avatar" style="--c:${c.color};width:${size}px;height:${size}px" src="${esc(c.thumbnail)}" alt="">`
+    : `<span class="avatar" style="--c:${c.color};width:${size}px;height:${size}px">${esc(c.title[0])}</span>`;
+}
+
+function renderTable(d) {
+  const rows = d.channels.map(c => {
+    if (c.error) return `<tr><td><div class="chan">${avatar(c)}<div><div class="name">${esc(c.title)}</div><div class="err">${esc(c.error)}</div></div></div></td><td colspan="6"></td></tr>`;
+    const pv = sum(c.daily, 'views');
+    const n = (sum(c.daily, 'subsGained') || 0) - (sum(c.daily, 'subsLost') || 0);
+    const tv = c.today.reduce((s, v) => s + v.views, 0);
+    return `<tr data-ch="${esc(c.id)}">
+      <td><div class="chan">${avatar(c)}<div><div class="name">${esc(c.title)}</div><div class="handle">${esc(c.handle)}</div></div></div></td>
+      <td class="num">${c.hiddenSubscribers ? '비공개' : full(c.subscribers)}</td>
+      <td class="num ${n < 0 ? 'down' : ''}">${signed(n)}</td>
+      <td class="num">${full(c.totalViews)}</td>
+      <td class="num">${full(pv)}</td>
+      <td class="num">${c.today.length ? full(tv) : '–'}</td>
+      <td class="hide-sm">${spark(c.daily.map(x => x.views), c.color)}</td>
+    </tr>`;
+  }).join('');
+  $('#chanTable').innerHTML = `<thead><tr><th>채널</th><th>구독자</th><th>구독자 순증</th><th>전체 조회수</th><th>${d.days}일 조회수</th><th>오늘 업로드 조회수</th><th class="hide-sm">추이</th></tr></thead><tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:var(--ink-3);padding:30px">연결된 채널이 없습니다</td></tr>`}</tbody>`;
+  $('#chanTable').querySelectorAll('tr[data-ch]').forEach(tr => tr.onclick = () => {
+    state.viewSel = state.subSel = tr.dataset.ch; renderTabs(); renderViews(); renderSubs();
+    $('#views').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+function spark(vals, color) {
+  const w = 120, h = 32, pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null);
+  if (pts.length < 2) return '';
+  const max = Math.max(...pts.map(p => p[1])), min = Math.min(...pts.map(p => p[1]));
+  const x = i => (i / (vals.length - 1)) * (w - 4) + 2, y = v => h - 3 - ((v - min) / (max - min || 1)) * (h - 6);
+  const dpath = pts.map((p, k) => (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('');
+  const last = pts[pts.length - 1];
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${dpath}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(last[0])}" cy="${y(last[1])}" r="3" fill="${color}"/></svg>`;
+}
+
+function renderToday(vids) {
+  const d = state.data;
+  $('#todayNote').textContent = `${d.today.replaceAll('-', '.')} 0시(${d.timezone}) 이후 게시 · 조회수는 실시간에 가까운 값`;
+  vids.sort((a, b) => b.views - a.views);
+  $('#todayCards').innerHTML = vids.length ? `<div class="cards">${vids.map(v => {
+    const t = new Date(v.publishedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    return `<a class="card" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">
+      <div class="thumb" style="${v.thumbnail ? `background-image:url('${esc(v.thumbnail)}')` : ''}"><span class="pill">조회 ${short(v.views)}</span></div>
+      <div class="body">
+        <div class="ttl">${esc(v.title)}</div>
+        <div class="by"><span class="dot" style="--c:${v.ch.color}"></span>${esc(v.ch.title)} · ${t} 게시</div>
+        <div class="stats"><div><b>${short(v.views)}</b><span>조회</span></div><div><b>${short(v.likes)}</b><span>좋아요</span></div><div><b>${short(v.comments)}</b><span>댓글</span></div></div>
+      </div></a>`;
+  }).join('')}</div>` : `<div class="empty">오늘 올라간 콘텐츠가 아직 없습니다.</div>`;
+}
+
+function renderTabs() {
+  const chs = state.data.channels.filter(c => !c.error);
+  const mk = (sel, kind) => [`<button class="tab" data-k="${kind}" data-id="all" aria-pressed="${sel === 'all'}">${kind === 'v' ? '전체 비교' : '전체 합계'}</button>`]
+    .concat(chs.map(c => `<button class="tab" data-k="${kind}" data-id="${esc(c.id)}" aria-pressed="${sel === c.id}"><span class="dot" style="--c:${c.color}"></span>${esc(c.title)}</button>`)).join('');
+  $('#viewTabs').innerHTML = mk(state.viewSel, 'v');
+  $('#subTabs').innerHTML = mk(state.subSel, 's');
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+    if (b.dataset.k === 'v') { state.viewSel = b.dataset.id; renderViews(); } else { state.subSel = b.dataset.id; renderSubs(); }
+    renderTabs();
+  });
+}
+
+function dates() { const c = state.data.channels.find(c => !c.error); return c ? c.daily.map(x => x.date) : []; }
+
+function renderViews() {
+  const chs = state.data.channels.filter(c => !c.error);
+  const ds = dates();
+  let series;
+  if (state.viewSel === 'all') {
+    series = chs.map(c => ({ name: c.title, color: c.color, values: c.daily.map(x => x.views) }));
+  } else {
+    const c = chs.find(c => c.id === state.viewSel) || chs[0];
+    if (!c) { $('#viewChart').innerHTML = ''; return; }
+    series = [{ name: c.title, color: c.color, values: c.daily.map(x => x.views), area: true }];
+  }
+  $('#viewLegend').innerHTML = series.length > 1 ? series.map(s => `<span><i style="--c:${s.color}"></i>${esc(s.name)}</span>`).join('') : '';
+  lineChart($('#viewChart'), ds, series, { height: 300, fmt: full });
+  $('#viewTable').innerHTML = dataTable(ds, series.map(s => [s.name, s.values]));
+}
+
+function subSeries() {
+  const chs = state.data.channels.filter(c => !c.error);
+  const ds = dates();
+  const pick = state.subSel === 'all' ? chs : chs.filter(c => c.id === state.subSel);
+  const g = ds.map((_, i) => { let s = null; pick.forEach(c => { const v = c.daily[i]?.subsGained; if (v != null) s = (s || 0) + v; }); return s; });
+  const l = ds.map((_, i) => { let s = null; pick.forEach(c => { const v = c.daily[i]?.subsLost; if (v != null) s = (s || 0) + v; }); return s; });
+  const current = pick.reduce((s, c) => s + c.subscribers, 0);
+  // 마지막 집계일 이후의 변화는 알 수 없으므로 현재 값을 마지막 집계일 값으로 간주
+  const total = new Array(ds.length).fill(null);
+  let lastIdx = -1; for (let i = ds.length - 1; i >= 0; i--) if (g[i] != null) { lastIdx = i; break; }
+  if (lastIdx >= 0) {
+    let run = current; total[lastIdx] = run;
+    for (let i = lastIdx; i > 0; i--) { run -= (g[i] || 0) - (l[i] || 0); total[i - 1] = run; }
+  }
+  const color = pick.length === 1 ? pick[0].color : css('--ink');
+  return { ds, g, l, total, color, name: pick.length === 1 ? pick[0].title : '전체 합계' };
+}
+
+function renderSubs() {
+  const { ds, g, l, total, color, name } = subSeries();
+  $('#subLineKey').innerHTML = `<i style="--c:${color}"></i>${esc(name)} 구독자 수`;
+  barChart($('#subBar'), ds, g, l, { height: 260 });
+  lineChart($('#subLine'), ds, [{ name, color, values: total, area: true }], { height: 260, fmt: full, nonzero: true });
+  $('#subTable').innerHTML = dataTable(ds, [['신규 구독', g], ['구독 취소', l], ['순증', g.map((v, i) => v == null ? null : v - l[i])], ['구독자 수(추정)', total]]);
+}
+
+function dataTable(ds, cols) {
+  return `<table><thead><tr><th>날짜</th>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${ds.map((d, i) => `<tr><td>${d}</td>${cols.map(c => `<td>${full(c[1][i])}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table>`;
+}
+
+// ---------- SVG 차트 ----------
+function niceTicks(min, max, n = 4) {
+  if (max === min) max = min + 1;
+  const span = max - min, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+  const t = []; for (let v = lo; v <= hi + step / 2; v += step) t.push(+v.toFixed(10));
+  return t;
+}
+// 축 라벨이 '27만, 27만'처럼 겹치면 자릿수를 늘려 구분되게 함
+function axisLabels(ticks) {
+  const a = ticks.map(short);
+  if (new Set(a).size === a.length) return a;
+  const step = Math.abs(ticks[1] - ticks[0]), unit = Math.max(...ticks.map(Math.abs)) >= 1e4 ? 1e4 : 1;
+  if (unit === 1e4) { const dec = Math.min(3, Math.max(1, Math.ceil(-Math.log10(step / 1e4)))); return ticks.map(v => (v / 1e4).toFixed(dec) + '만'); }
+  return ticks.map(v => nf.format(v));
+}
+function frame(el, ds, height) {
+  const W = el.clientWidth || 600, H = height, m = { l: 52, r: 14, t: 12, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const x = i => m.l + (ds.length < 2 ? iw / 2 : (i / (ds.length - 1)) * iw);
+  const every = Math.max(1, Math.ceil(ds.length / Math.max(2, Math.floor(iw / 64))));
+  const xl = ds.map((d, i) => (i % every === 0 || i === ds.length - 1) && !(i !== ds.length - 1 && ds.length - 1 - i < every * 0.6)
+    ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${md(d)}</text>` : '').join('');
+  return { W, H, m, iw, ih, x, xl };
+}
+function tooltip(el) {
+  let t = el.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; el.appendChild(t); }
+  return t;
+}
+function placeTip(el, t, px, html) {
+  t.innerHTML = html; t.style.opacity = 1;
+  const w = t.offsetWidth; let left = px + 14; if (left + w > el.clientWidth) left = px - w - 14;
+  t.style.left = left + 'px'; t.style.top = '8px';
+}
+
+function lineChart(el, ds, series, { height = 280, fmt = full, nonzero = false } = {}) {
+  const { W, H, m, ih, x, xl } = frame(el, ds, height);
+  const all = series.flatMap(s => s.values).filter(v => v != null);
+  if (!all.length) { el.innerHTML = `<div class="empty">표시할 데이터가 없습니다</div>`; return; }
+  let lo = nonzero ? Math.min(...all) : 0, hi = Math.max(...all);
+  if (nonzero) { const pad = (hi - lo) * 0.15 || hi * 0.01 || 1; lo -= pad; hi += pad; }
+  const ticks = niceTicks(lo, hi); lo = ticks[0]; hi = ticks[ticks.length - 1];
+  const y = v => m.t + ih - ((v - lo) / (hi - lo || 1)) * ih;
+  const lab = axisLabels(ticks);
+  const grid = ticks.map((v, k) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--grid')}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${lab[k]}</text>`).join('');
+  const paths = series.map(s => {
+    // null(미집계)에서 선을 끊음
+    let d = '', pen = false, segs = [], cur = [];
+    s.values.forEach((v, i) => { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([x(i), y(v)]); });
+    if (cur.length) segs.push(cur);
+    segs.forEach(seg => { d += seg.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''); });
+    const area = s.area ? segs.map(seg => `<path d="M${seg[0][0]} ${m.t + ih}` + seg.map(p => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + `L${seg[seg.length - 1][0]} ${m.t + ih}Z" fill="${s.color}" opacity=".08"/>`).join('') : '';
+    return area + `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(series.map(s => s.name).join(', '))} 추이">${grid}${xl}${paths}
+    <line class="xh" y1="${m.t}" y2="${m.t + ih}" stroke="${css('--ink')}" stroke-opacity=".35" stroke-dasharray="3 3" visibility="hidden"/>
+    <g class="dots"></g><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${ih}" fill="transparent"/></svg>`;
+  const svg = el.querySelector('svg'), xh = svg.querySelector('.xh'), dots = svg.querySelector('.dots'), t = tooltip(el);
+  svg.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(ds.length - 1, Math.round(((px - m.l) / (W - m.l - m.r)) * (ds.length - 1))));
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+    dots.innerHTML = series.map(s => s.values[i] == null ? '' : `<circle cx="${x(i)}" cy="${y(s.values[i])}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="2"/>`).join('');
+    const rows = [...series].sort((a, b) => (b.values[i] ?? -1) - (a.values[i] ?? -1));
+    placeTip(el, t, x(i) * (r.width / W), `<div class="t">${ds[i]}</div>` + rows.map(s => `<div class="r"><span class="dot" style="--c:${s.color}"></span>${esc(s.name)}<b>${s.values[i] == null ? '집계 전' : fmt(s.values[i])}</b></div>`).join(''));
+  };
+  svg.onmouseleave = () => { xh.setAttribute('visibility', 'hidden'); dots.innerHTML = ''; t.style.opacity = 0; };
+}
+
+function barChart(el, ds, pos, neg, { height = 260 } = {}) {
+  const { W, H, m, iw, ih, x, xl } = frame(el, ds, height);
+  const vals = pos.concat(neg).filter(v => v != null);
+  if (!vals.length) { el.innerHTML = `<div class="empty">표시할 데이터가 없습니다</div>`; return; }
+  const ticks = niceTicks(-Math.max(...neg.filter(v => v != null), 0), Math.max(...pos.filter(v => v != null), 1));
+  const lo = ticks[0], hi = ticks[ticks.length - 1];
+  const y = v => m.t + ih - ((v - lo) / (hi - lo || 1)) * ih;
+  const bw = Math.max(2, Math.min(18, iw / ds.length - 2));
+  const grid = ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? css('--ink') : css('--grid')}" stroke-opacity="${v === 0 ? .5 : 1}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${short(v)}</text>`).join('');
+  const r = Math.min(4, bw / 2);
+  const bar = (cx, v, up, color) => {
+    if (!v) return '';
+    const h = Math.abs(y(0) - y(up ? v : -v)), x0 = cx - bw / 2, y0 = y(0);
+    // 바깥쪽 끝만 둥글게, 기준선 쪽은 각지게
+    return up
+      ? `<path d="M${x0} ${y0}V${y0 - h + r}Q${x0} ${y0 - h} ${x0 + r} ${y0 - h}H${x0 + bw - r}Q${x0 + bw} ${y0 - h} ${x0 + bw} ${y0 - h + r}V${y0}Z" fill="${color}"/>`
+      : `<path d="M${x0} ${y0 + 1}V${y0 + h - r}Q${x0} ${y0 + h} ${x0 + r} ${y0 + h}H${x0 + bw - r}Q${x0 + bw} ${y0 + h} ${x0 + bw} ${y0 + h - r}V${y0 + 1}Z" fill="${color}"/>`;
+  };
+  const bars = ds.map((_, i) => bar(x(i), pos[i], true, css('--ink')) + bar(x(i), neg[i], false, css('--red'))).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="일별 구독 및 구독 취소">${grid}${xl}${bars}<rect class="hl" y="${m.t}" height="${ih}" fill="${css('--ink')}" fill-opacity=".06" visibility="hidden"/><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  const svg = el.querySelector('svg'), hl = svg.querySelector('.hl'), t = tooltip(el);
+  svg.onmousemove = e => {
+    const rc = svg.getBoundingClientRect(), px = (e.clientX - rc.left) * (W / rc.width);
+    const i = Math.max(0, Math.min(ds.length - 1, Math.round(((px - m.l) / iw) * (ds.length - 1))));
+    hl.setAttribute('x', x(i) - bw / 2 - 3); hl.setAttribute('width', bw + 6); hl.setAttribute('visibility', 'visible');
+    const net = pos[i] == null ? null : pos[i] - neg[i];
+    placeTip(el, t, x(i) * (rc.width / W), pos[i] == null ? `<div class="t">${ds[i]}</div>집계 전` :
+      `<div class="t">${ds[i]}</div><div class="r"><span class="dot" style="--c:${css('--ink')}"></span>신규 구독<b>+${full(pos[i])}</b></div><div class="r"><span class="dot" style="--c:${css('--red')}"></span>구독 취소<b>−${full(neg[i])}</b></div><div class="r" style="border-top:1px solid rgba(255,250,231,.2);margin-top:4px;padding-top:4px">순증<b>${signed(net)}</b></div>`);
+  };
+  svg.onmouseleave = () => { hl.setAttribute('visibility', 'hidden'); t.style.opacity = 0; };
+}
+
+// ---------- 이벤트 ----------
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  state.days = +b.dataset.days; load();
+});
+$('#refreshBtn').onclick = () => load(true);
+$('#connected').onclick = async e => {
+  const id = e.target.dataset?.del; if (!id) return;
+  e.target.textContent = '해제 중…';
+  await fetch('/api/channels/' + encodeURIComponent(id), { method: 'DELETE' });
+  load(true);
+};
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.data && (renderViews(), renderSubs()), 150); });
+load();
+</script>
+</body>
+</html>
