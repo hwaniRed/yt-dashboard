@@ -300,7 +300,7 @@ function render() {
     : `오른쪽 위 <b>+ 채널 연결</b>을 눌러 구글 계정과 브랜드 계정의 채널을 하나씩 추가하세요.`;
 
   const banners = [];
-  if (d.demo) banners.push(`데모 모드입니다. 가짜 데이터가 보이고 있어요. <code>config.json</code>을 만들고 서버를 다시 켜면 실제 채널을 연결할 수 있습니다.`);
+  if (d.demo) banners.push(`데모 모드(가짜 데이터)입니다. 이유: ${esc(d.demoReason || '설정 없음').replace(/`([^`]+)`/g, '<code>$1</code>')}<br>config.json을 고친 뒤에는 서버를 끄고(Ctrl+C) <code>npm start</code>로 다시 켜야 반영됩니다.`);
   const q = new URLSearchParams(location.search);
   if (q.get('added')) banners.push(`<b>${esc(q.get('added'))}</b> 채널을 연결했습니다. 다른 채널(브랜드 계정)도 같은 방법으로 추가하세요.`);
   if (q.get('error')) banners.push(`연결 실패: ${esc(q.get('error'))}`);
@@ -326,7 +326,7 @@ function render() {
 }
 
 function alertBanner() {
-  $('#banners').insertAdjacentHTML('afterbegin', `<div class="banner">데모 모드에서는 채널을 연결할 수 없어요. README의 1~3단계로 OAuth 클라이언트를 만든 뒤 <code>npm start</code>로 다시 켜 주세요.</div>`);
+  $('#banners').insertAdjacentHTML('afterbegin', `<div class="banner">데모 모드에서는 채널을 연결할 수 없어요. 위 노란 안내의 이유를 해결한 뒤 <code>npm start</code>로 다시 켜 주세요.</div>`);
 }
 
 function avatar(c, size = 36) {

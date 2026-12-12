@@ -11,8 +11,19 @@ const DATA_DIR = path.join(ROOT, 'data');
 const STORE = path.join(DATA_DIR, 'channels.json');
 const SNAP = path.join(DATA_DIR, 'snapshots.json');
 
+const CONFIG_PATH = path.join(ROOT, 'config.json');
+let configProblem = '';
 const config = await loadConfig();
-const DEMO = process.env.DEMO === '1' || !config.clientId;
+const PLACEHOLDER = /여기에/;
+if (!configProblem && config.clientId && (PLACEHOLDER.test(config.clientId) || PLACEHOLDER.test(config.clientSecret || ''))) {
+  configProblem = 'config.json의 clientId / clientSecret이 아직 예시 값입니다.';
+}
+if (!configProblem && config.clientId && !config.clientSecret) configProblem = 'config.json에 clientSecret이 없습니다.';
+if (!configProblem && !config.clientId) configProblem = 'config.json에 clientId가 없습니다.';
+const DEMO = process.env.DEMO === '1' || !!configProblem;
+const DEMO_REASON = process.env.DEMO === '1'
+  ? '`npm run demo`로 실행해서 데모 모드입니다. 실제 데이터를 보려면 서버를 끄고 `npm start`로 다시 실행하세요.'
+  : configProblem;
 const PORT = Number(process.env.PORT || config.port || 3000);
 const TZ = config.timezone || 'Asia/Seoul';
 const REDIRECT = `http://localhost:${PORT}/oauth/callback`;
@@ -26,9 +37,17 @@ const cache = new Map(); // key -> { at, data }
 const CACHE_MS = 5 * 60 * 1000;
 
 async function loadConfig() {
+  let text;
   try {
-    return JSON.parse(await fs.readFile(path.join(ROOT, 'config.json'), 'utf8'));
+    text = await fs.readFile(CONFIG_PATH, 'utf8');
   } catch {
+    configProblem = `config.json을 찾지 못했습니다. 이 위치에 있어야 합니다: ${CONFIG_PATH}`;
+    return {};
+  }
+  try {
+    return JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch (e) {
+    configProblem = `config.json 형식이 올바른 JSON이 아닙니다 (${e.message}). 따옴표와 쉼표를 확인하세요.`;
     return {};
   }
 }
@@ -242,7 +261,7 @@ function demoData(days) {
     }));
     return { id: 'demo-' + i, title, handle, thumbnail: '', totalViews: total, subscribers: subs, hiddenSubscribers: false, videoCount: 120 + i * 37, daily, today };
   });
-  return { demo: true, generatedAt: new Date().toISOString(), timezone: TZ, today: end, days, channels };
+  return { demo: true, demoReason: DEMO_REASON, generatedAt: new Date().toISOString(), timezone: TZ, today: end, days, channels };
 }
 
 // ---------- HTTP ----------
@@ -278,7 +297,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/auth/add') {
-      if (DEMO) return send(res, 400, '데모 모드입니다. config.json에 OAuth 클라이언트를 설정한 뒤 다시 실행하세요.', 'text/plain; charset=utf-8');
+      if (DEMO) return send(res, 400, '데모 모드라 채널을 연결할 수 없습니다. 이유: ' + DEMO_REASON, 'text/plain; charset=utf-8');
       const state = crypto.randomBytes(16).toString('hex');
       pendingStates.add(state);
       const q = new URLSearchParams({
@@ -323,5 +342,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`\n  유튜브 통합 대시보드 → http://localhost:${PORT}`);
-  console.log(DEMO ? '  (데모 모드: 가짜 데이터로 표시합니다)\n' : '  (실데이터 모드)\n');
+  console.log(DEMO ? `  (데모 모드: ${DEMO_REASON})\n` : `  (실데이터 모드, 설정 파일: ${CONFIG_PATH})\n`);
 });
