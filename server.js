@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,9 @@ const DEMO_REASON = process.env.DEMO === '1'
   : configProblem;
 const PORT = Number(process.env.PORT || config.port || 3000);
 const TZ = config.timezone || 'Asia/Seoul';
+// 같은 네트워크의 다른 PC에서도 보려면 0.0.0.0 (기본). 이 Mac에서만 쓰려면 config.json에 "host": "127.0.0.1"
+const HOST = process.env.HOST || config.host || '0.0.0.0';
+const PASSWORD = config.password || ''; // 다른 PC에서 접속할 때 물어볼 비밀번호 (선택)
 const REDIRECT = `http://localhost:${PORT}/oauth/callback`;
 const SCOPES = [
   'https://www.googleapis.com/auth/youtube.readonly',
@@ -275,8 +279,30 @@ function send(res, code, body, type = 'application/json; charset=utf-8') {
 }
 function redirect(res, to) { res.writeHead(302, { location: to }); res.end(); }
 
+function isLocal(req) {
+  const a = req.socket.remoteAddress || '';
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+function passwordOk(req) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Basic ')) return false;
+  const pass = Buffer.from(h.slice(6), 'base64').toString('utf8').split(':').slice(1).join(':');
+  const a = Buffer.from(pass), b = Buffer.from(PASSWORD);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
+  const local = isLocal(req);
+  if (!local && PASSWORD && !passwordOk(req)) {
+    res.writeHead(401, { 'www-authenticate': 'Basic realm="yt-dashboard", charset="UTF-8"', 'content-type': 'text/plain; charset=utf-8' });
+    return res.end('비밀번호가 필요합니다.');
+  }
+  // 채널 연결/해제는 OAuth가 localhost로만 돌아오므로 이 Mac에서만 허용
+  const manageRoute = url.pathname.startsWith('/auth/') || url.pathname === '/oauth/callback' || req.method === 'DELETE';
+  if (!local && manageRoute) {
+    return send(res, 403, '채널 연결·해제는 대시보드를 실행 중인 Mac에서 http://localhost:' + PORT + ' 로 접속해 해 주세요.', 'text/plain; charset=utf-8');
+  }
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       return send(res, 200, await fs.readFile(path.join(ROOT, 'public/index.html')), 'text/html; charset=utf-8');
@@ -284,7 +310,7 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/dashboard') {
       const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 28, 7), 365);
-      return send(res, 200, await dashboard(days, url.searchParams.get('refresh') === '1'));
+      return send(res, 200, { ...(await dashboard(days, url.searchParams.get('refresh') === '1')), canManage: local });
     }
 
     if (url.pathname === '/api/channels' && req.method === 'GET') {
@@ -344,7 +370,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+function lanAddresses() {
+  return Object.values(os.networkInterfaces()).flat()
+    .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+}
+
+server.listen(PORT, HOST, () => {
   console.log(`\n  유튜브 통합 대시보드 → http://localhost:${PORT}`);
+  if (HOST === '0.0.0.0') {
+    for (const ip of lanAddresses()) console.log(`  같은 네트워크의 다른 PC → http://${ip}:${PORT}`);
+    console.log(PASSWORD ? '  (다른 PC에서는 비밀번호를 물어봅니다)' : '  (다른 PC 접속 비밀번호 없음: config.json에 "password"를 넣으면 잠글 수 있어요)');
+  }
   console.log(DEMO ? `  (데모 모드: ${DEMO_REASON})\n` : `  (실데이터 모드, 설정 파일: ${CONFIG_PATH})\n`);
 });

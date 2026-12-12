@@ -307,6 +307,7 @@ function render() {
   d.channels.filter(c => c.error).forEach(c => banners.push(`<b>${esc(c.title)}</b>: ${esc(c.error)}${c.reauth ? ' <a href="/auth/add">다시 연결</a>' : ''}`));
   $('#banners').innerHTML = banners.map(b => `<div class="banner">${b}</div>`).join('');
   if (d.demo) $('#addBtn').setAttribute('href', '#'), $('#addBtn').onclick = e => { e.preventDefault(); alertBanner(); };
+  $('#addBtn').style.display = d.canManage === false ? 'none' : '';
 
   $('#kpis').innerHTML = [
     ['총 구독자', short(totalSubs), `기간 순증 ${signed(net)}`, net < 0],
@@ -322,7 +323,7 @@ function render() {
   renderTabs();
   renderViews();
   renderSubs();
-  $('#connected').innerHTML = d.channels.map(c => `<li>${esc(c.title)}${d.demo ? '' : `<button data-del="${esc(c.id)}">연결 해제</button>`}</li>`).join('');
+  $('#connected').innerHTML = d.channels.map(c => `<li>${esc(c.title)}${d.demo || d.canManage === false ? '' : `<button data-del="${esc(c.id)}">연결 해제</button>`}</li>`).join('');
 }
 
 function alertBanner() {
