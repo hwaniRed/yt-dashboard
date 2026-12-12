@@ -45,7 +45,11 @@ async function loadConfig() {
     return {};
   }
   try {
-    return JSON.parse(text.replace(/^\uFEFF/, ''));
+    const raw = JSON.parse(text.replace(/^\uFEFF/, ''));
+    // Google Cloud에서 내려받은 클라이언트 JSON({"web": {...}} 또는 {"installed": {...}})도 그대로 지원
+    const g = raw.web || raw.installed;
+    if (g) return { ...raw, clientId: g.client_id, clientSecret: g.client_secret };
+    return raw;
   } catch (e) {
     configProblem = `config.json 형식이 올바른 JSON이 아닙니다 (${e.message}). 따옴표와 쉼표를 확인하세요.`;
     return {};

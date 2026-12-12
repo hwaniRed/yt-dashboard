@@ -43,6 +43,7 @@ npm run demo        # 또는 node server.js (config.json이 없으면 자동으�
 ### 4. 설정 파일 만들고 실행
 ```bash
 cp config.example.json config.json   # 클라이언트 ID / 비밀번호 붙여넣기
+# 또는 Google Cloud에서 내려받은 client_secret_….json 파일 이름을 config.json으로 바꿔 넣어도 됩니다
 npm start
 ```
 
